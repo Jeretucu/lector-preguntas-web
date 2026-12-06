@@ -92,7 +92,7 @@ h1 { font-size:1.1rem; } h1 span { color:#4fc3f7; }
   </div>
   <div class="cfg-row">
     <label>Modelo</label>
-    <input id="model-input" type="text" placeholder="openai/o4-mini" />
+    <input id="model-input" type="text" placeholder="anthropic/claude-sonnet-5.5" />
     <button id="model-save">OK</button>
   </div>
   <div class="cfg-hint">La key se guarda solo en este navegador (localStorage). Conseguila en openrouter.ai/keys</div>
@@ -167,7 +167,7 @@ function onFbError(e) {
 
 // ==== config ====
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const DEFAULT_MODEL = 'openai/o4-mini';
+const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
 const PROMPT = `Sos un administrador certificado de Salesforce con experiencia profesional real (Salesforce Certified Administrator), respondiendo preguntas mostradas en una imagen (foto de una pantalla). Pueden ser de opción múltiple o preguntas abiertas (sin opciones).
 
 SI ES UNA PREGUNTA ABIERTA (no hay opciones para elegir): respondé ÚNICAMENTE con un JSON válido, sin texto adicional, con este formato:
@@ -187,7 +187,7 @@ Si la imagen no contiene ninguna pregunta legible, respondé: {"error": "No se d
 let apiKey = localStorage.getItem('lp_api_key') || '';
 
 // fuerza el modelo por defecto una vez por cada cambio (para no depender de que el usuario lo retipee a mano)
-const DEFAULT_MODEL_VERSION = '3';
+const DEFAULT_MODEL_VERSION = '4';
 if (localStorage.getItem('lp_model_version') !== DEFAULT_MODEL_VERSION) {
   localStorage.setItem('lp_model', DEFAULT_MODEL);
   localStorage.setItem('lp_model_version', DEFAULT_MODEL_VERSION);
@@ -404,8 +404,6 @@ function buildBody(dataUrl) {
       ]
     }]
   };
-  // los modelos de razonamiento de OpenAI (o1/o3/o4...) no aceptan temperature
-  if (!/^openai\/o\d/.test(model)) body.temperature = 0.2;
   return JSON.stringify(body);
 }
 
@@ -414,8 +412,8 @@ async function readOpenRouter(res) {
   let data;
   try { data = JSON.parse(text); }
   catch { throw new Error('OpenRouter devolvió una respuesta inválida (HTTP ' + res.status + ')'); }
-  if (data.error) throw new Error((data.error.message || JSON.stringify(data.error)) + ' (HTTP ' + res.status + ')');
-  if (!res.ok) throw new Error('Error de OpenRouter (HTTP ' + res.status + ')');
+  if (data.error) throw new Error((data.error.message || JSON.stringify(data.error)) + ' (HTTP ' + res.status + ')' + (res.status === 404 ? ' — probá otro modelo en ⚙ (openrouter.ai/models)' : ''));
+  if (!res.ok) throw new Error('Error de OpenRouter (HTTP ' + res.status + ')' + (res.status === 404 ? ' — probá otro modelo en ⚙ (openrouter.ai/models)' : ''));
   return data;
 }
 
